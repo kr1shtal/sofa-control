@@ -6,6 +6,7 @@ import { colors } from '../theme/colors';
 import { RemoteAction } from '../services/socket';
 
 interface MediaDeckProps {
+  showBrightness: boolean;
   onAction: (action: RemoteAction) => void;
   onOpenKeyboard: () => void;
 }
@@ -15,10 +16,20 @@ interface ActionBtnProps {
   label: string;
   onTrigger: () => void;
   primary?: boolean;
+  compact?: boolean;
   repeatable?: boolean;
+  repeatMs?: number;
 }
 
-function DeckButton({ icon, label, onTrigger, primary = false, repeatable = false }: ActionBtnProps) {
+function DeckButton({
+  icon,
+  label,
+  onTrigger,
+  primary = false,
+  compact = false,
+  repeatable = false,
+  repeatMs = 115,
+}: ActionBtnProps) {
   const holdTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const repeatInterval = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -47,7 +58,7 @@ function DeckButton({ icon, label, onTrigger, primary = false, repeatable = fals
         repeatInterval.current = setInterval(() => {
           void Haptics.selectionAsync();
           onTrigger();
-        }, 115);
+        }, repeatMs);
       }, 320);
     }
   };
@@ -58,21 +69,31 @@ function DeckButton({ icon, label, onTrigger, primary = false, repeatable = fals
       onPressOut={stopRepeat}
       style={({ pressed }) => [
         styles.btn,
+        compact && styles.btnCompact,
         primary && styles.btnPrimary,
         pressed && (primary ? styles.btnPrimaryPressed : styles.btnPressed),
       ]}
     >
       <MaterialCommunityIcons
         name={icon}
-        size={primary ? 28 : 23}
+        size={primary ? 27 : compact ? 20 : 22}
         color={primary ? colors.accent : colors.textPrimary}
       />
-      <Text style={[styles.btnLabel, primary && styles.btnLabelPrimary]}>{label}</Text>
+      <Text
+        style={[
+          styles.btnLabel,
+          compact && styles.btnLabelCompact,
+          primary && styles.btnLabelPrimary,
+        ]}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
 
-export function MediaDeck({ onAction, onOpenKeyboard }: MediaDeckProps) {
+export function MediaDeck({ showBrightness, onAction, onOpenKeyboard }: MediaDeckProps) {
   return (
     <View style={styles.container}>
       {/* Row 1: Skip Back, Play/Pause, Skip Forward */}
@@ -97,7 +118,7 @@ export function MediaDeck({ onAction, onOpenKeyboard }: MediaDeckProps) {
         />
       </View>
 
-      {/* Row 2: Volume Down, Volume Up, Popup Keyboard */}
+      {/* Row 2: Volume Down, Mute, Volume Up */}
       <View style={styles.row}>
         <DeckButton
           icon="volume-minus"
@@ -106,14 +127,50 @@ export function MediaDeck({ onAction, onOpenKeyboard }: MediaDeckProps) {
           onTrigger={() => onAction('vol_down')}
         />
         <DeckButton
+          icon="volume-off"
+          label="Mute"
+          onTrigger={() => onAction('mute')}
+        />
+        <DeckButton
           icon="volume-plus"
           label="Vol +"
           repeatable
           onTrigger={() => onAction('vol_up')}
         />
+      </View>
+
+      {/* Row 3: Screen & Input (Brightness shown automatically on laptops) */}
+      <View style={styles.row}>
+        {showBrightness && (
+          <>
+            <DeckButton
+              icon="brightness-5"
+              label="Bright -"
+              compact
+              repeatable
+              repeatMs={150}
+              onTrigger={() => onAction('brightness_down')}
+            />
+            <DeckButton
+              icon="brightness-7"
+              label="Bright +"
+              compact
+              repeatable
+              repeatMs={150}
+              onTrigger={() => onAction('brightness_up')}
+            />
+          </>
+        )}
+        <DeckButton
+          icon="fullscreen"
+          label="Fullscreen"
+          compact={showBrightness}
+          onTrigger={() => onAction('fullscreen')}
+        />
         <DeckButton
           icon="keyboard-outline"
           label="Keyboard"
+          compact={showBrightness}
           onTrigger={onOpenKeyboard}
         />
       </View>
@@ -125,22 +182,27 @@ const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 14,
     paddingBottom: 14,
-    gap: 10,
+    gap: 9,
   },
   row: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 9,
   },
   btn: {
     flex: 1,
-    height: 64,
+    height: 58,
     backgroundColor: colors.surfaceElevated,
-    borderRadius: 18,
+    borderRadius: 17,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 3,
+    paddingHorizontal: 4,
+  },
+  btnCompact: {
+    height: 52,
+    borderRadius: 15,
   },
   btnPrimary: {
     flex: 1.35,
@@ -159,6 +221,9 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: 11,
     fontWeight: '600',
+  },
+  btnLabelCompact: {
+    fontSize: 10,
   },
   btnLabelPrimary: {
     color: colors.accent,

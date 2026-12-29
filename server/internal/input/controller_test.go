@@ -104,3 +104,10 @@ func TestWin32InputStructABI(t *testing.T) {
 		}
 	}
 }
+
+func TestLaptopBrightnessDetection(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("windows laptop brightness test")
+	}
+	t.Logf("Laptop brightness supported on this machine: %v", globalLaptopBrightness.Supported())
+}

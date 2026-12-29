@@ -7,6 +7,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -85,9 +86,10 @@ func writeJSON(w http.ResponseWriter, status int, payload any) {
 
 func (s *Server) handlePing(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
-		"ok":      true,
-		"name":    s.pcName,
-		"version": "0.1.0",
+		"ok":         true,
+		"name":       s.pcName,
+		"version":    "0.2.0",
+		"brightness": s.controller.SupportsBrightness(),
 	})
 }
 
@@ -149,6 +151,20 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 		log.Printf("[disconnected] %s (%s) — active remotes: %d", dev.Name, r.RemoteAddr, rem)
 	}()
 
+	var writeMu sync.Mutex
+	writeJSONMsg := func(v any) error {
+		writeMu.Lock()
+		defer writeMu.Unlock()
+		return conn.WriteJSON(v)
+	}
+
+	// Send initial server capabilities so the mobile UI shows brightness controls only on laptops.
+	_ = writeJSONMsg(map[string]any{
+		"t":          "hello",
+		"name":       s.pcName,
+		"brightness": s.controller.SupportsBrightness(),
+	})
+
 	conn.SetReadLimit(8192)
 	_ = conn.SetReadDeadline(time.Now().Add(90 * time.Second))
 	conn.SetPongHandler(func(string) error {
@@ -167,7 +183,9 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 			case <-done:
 				return
 			case <-ticker.C:
+				writeMu.Lock()
 				_ = conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(5*time.Second))
+				writeMu.Unlock()
 			}
 		}
 	}()
@@ -196,7 +214,7 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 		case "txt":
 			_ = s.controller.SendText(env.Value)
 		case "ping":
-			_ = conn.WriteJSON(map[string]string{"t": "pong"})
+			_ = writeJSONMsg(map[string]string{"t": "pong"})
 		}
 	}
 }

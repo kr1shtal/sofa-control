@@ -9,11 +9,20 @@ export type RemoteAction =
   | 'skip_fwd'
   | 'vol_down'
   | 'vol_up'
+  | 'mute'
+  | 'fullscreen'
+  | 'brightness_down'
+  | 'brightness_up'
   | 'enter'
   | 'backspace'
   | 'space';
 
+export interface ServerCapabilities {
+  brightness: boolean;
+}
+
 type StatusListener = (status: ConnectionStatus) => void;
+type CapabilitiesListener = (caps: ServerCapabilities) => void;
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
@@ -71,7 +80,9 @@ export class RemoteSocketClient {
   private server: PairedServer | null = null;
   private ws: WebSocket | null = null;
   private status: ConnectionStatus = 'unpaired';
+  private capabilities: ServerCapabilities = { brightness: false };
   private listeners = new Set<StatusListener>();
+  private capListeners = new Set<CapabilitiesListener>();
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private appStateSub: { remove: () => void } | null = null;
@@ -92,6 +103,7 @@ export class RemoteSocketClient {
     this.appStateSub?.remove();
     this.appStateSub = null;
     this.listeners.clear();
+    this.capListeners.clear();
   }
 
   public getStatus(): ConnectionStatus {
@@ -104,6 +116,20 @@ export class RemoteSocketClient {
     return () => {
       this.listeners.delete(listener);
     };
+  }
+
+  public subscribeCapabilities(listener: CapabilitiesListener): () => void {
+    this.capListeners.add(listener);
+    listener(this.capabilities);
+    return () => {
+      this.capListeners.delete(listener);
+    };
+  }
+
+  private setCapabilities(next: ServerCapabilities): void {
+    if (this.capabilities.brightness === next.brightness) return;
+    this.capabilities = next;
+    this.capListeners.forEach((fn) => fn(next));
   }
 
   private setStatus(next: ConnectionStatus): void {
@@ -159,6 +185,18 @@ export class RemoteSocketClient {
       opened = true;
       this.setStatus('connected');
       this.startHeartbeat();
+    };
+
+    socket.onmessage = (evt) => {
+      if (this.ws !== socket || typeof evt.data !== 'string') return;
+      try {
+        const msg = JSON.parse(evt.data) as { t?: string; brightness?: boolean };
+        if (msg.t === 'hello') {
+          this.setCapabilities({ brightness: Boolean(msg.brightness) });
+        }
+      } catch {
+        // ignore non-JSON frames
+      }
     };
 
     socket.onclose = () => {
@@ -240,6 +278,7 @@ export class RemoteSocketClient {
       const old = this.ws;
       this.ws = null;
       old.onopen = null;
+      old.onmessage = null;
       old.onclose = null;
       old.onerror = null;
       try {

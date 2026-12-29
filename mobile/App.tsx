@@ -30,6 +30,7 @@ export default function App() {
 
   const [pairedServer, setPairedServer] = useState<PairedServer | null>(null);
   const [status, setStatus] = useState<ConnectionStatus>('unpaired');
+  const [supportsBrightness, setSupportsBrightness] = useState(false);
   const [pairModalOpen, setPairModalOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [bootstrapped, setBootstrapped] = useState(false);
@@ -37,6 +38,9 @@ export default function App() {
   useEffect(() => {
     const client = clientRef.current!;
     const unsubscribe = client.subscribe(setStatus);
+    const unsubscribeCaps = client.subscribeCapabilities((caps) => {
+      setSupportsBrightness(caps.brightness);
+    });
 
     void (async () => {
       const saved = await loadPairedServer();
@@ -51,6 +55,7 @@ export default function App() {
 
     return () => {
       unsubscribe();
+      unsubscribeCaps();
       client.destroy();
     };
   }, []);
@@ -146,6 +151,7 @@ export default function App() {
 
           {/* Media & Keyboard Deck */}
           <MediaDeck
+            showBrightness={supportsBrightness}
             onAction={handleAction}
             onOpenKeyboard={() => setKeyboardOpen(true)}
           />

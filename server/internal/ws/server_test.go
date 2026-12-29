@@ -78,6 +78,10 @@ func (m *mockDriver) TypeUnicode(text string) error {
 	return nil
 }
 
+func (m *mockDriver) SupportsBrightness() bool {
+	return false
+}
+
 func TestPairingAndWebSocketControlFlow(t *testing.T) {
 	stateFile := filepath.Join(t.TempDir(), "state.json")
 	store, err := auth.NewStore(stateFile, true)

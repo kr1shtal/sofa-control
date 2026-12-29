@@ -225,6 +225,10 @@ func (d *WindowsDriver) TapAction(action ActionKey) error {
 		vk, extended = vkVolumeMute, true
 	case ActionFullscreen:
 		vk = vkKeyF
+	case ActionBrightnessUp:
+		return globalLaptopBrightness.Adjust(brightnessStep)
+	case ActionBrightnessDown:
+		return globalLaptopBrightness.Adjust(-brightnessStep)
 	case ActionEscape:
 		vk = vkEscape
 	case ActionEnter:
@@ -236,6 +240,10 @@ func (d *WindowsDriver) TapAction(action ActionKey) error {
 	}
 
 	return sendKeybdInputs(makeVkKeyPair(vk, extended))
+}
+
+func (d *WindowsDriver) SupportsBrightness() bool {
+	return globalLaptopBrightness.Supported()
 }
 
 func (d *WindowsDriver) TypeUnicode(text string) error {

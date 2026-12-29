@@ -55,7 +55,9 @@ Your phone remembers the paired PC token and reconnects automatically whenever y
 - **Media Deck**:
   - **Play / Pause** (`Space`)
   - **Skip - / Skip +** (`Left Arrow` / `Right Arrow` — hold to repeat)
-  - **Vol - / Vol +** (Global Windows System Volume — hold to repeat)
+  - **Vol - / Mute / Vol +** (Global Windows System Volume & Mute — hold volume to repeat)
+  - **Bright - / Bright +** (Laptop-only native Windows brightness — shown automatically when paired with a laptop, hidden on desktop PCs)
+  - **Fullscreen** (`F` key — universal across YouTube, Netflix, VLC, Plex)
   - **Keyboard**: Pops up your phone's keyboard (supports typing & voice dictation) to send Unicode movie titles + `Enter` / `Backspace` to the PC.
 
 ---

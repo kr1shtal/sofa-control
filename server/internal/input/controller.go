@@ -33,6 +33,8 @@ const (
 	ActionVolumeDown     ActionKey = "vol_down"
 	ActionMute           ActionKey = "mute"
 	ActionFullscreen     ActionKey = "fullscreen"
+	ActionBrightnessUp   ActionKey = "brightness_up"
+	ActionBrightnessDown ActionKey = "brightness_down"
 	ActionEscape         ActionKey = "esc"
 	ActionEnter          ActionKey = "enter"
 	ActionBackspace      ActionKey = "backspace"
@@ -46,6 +48,7 @@ type Driver interface {
 	ScrollVertical(wheelDelta int32) error
 	TapAction(action ActionKey) error
 	TypeUnicode(text string) error
+	SupportsBrightness() bool
 }
 
 // Controller wraps an OS Driver with thread-safe pointer acceleration and sub-pixel accumulation.
@@ -103,4 +106,8 @@ func (c *Controller) SendText(text string) error {
 		return nil
 	}
 	return c.driver.TypeUnicode(text)
+}
+
+func (c *Controller) SupportsBrightness() bool {
+	return c.driver.SupportsBrightness()
 }
