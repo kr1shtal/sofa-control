@@ -15,7 +15,15 @@ import (
 
 	"sofa-control/server/internal/auth"
 	"sofa-control/server/internal/input"
+	"sofa-control/server/internal/power"
 )
+
+type noopPowerExec struct{}
+
+func (noopPowerExec) EnterSleep() error                                         { return nil }
+func (noopPowerExec) TryGracefulBrowserClose(time.Duration) ([]string, error)   { return nil, nil }
+func (noopPowerExec) ShutdownNormal() error                                     { return nil }
+
 
 type mockDriver struct {
 	mu      sync.Mutex
@@ -89,9 +97,10 @@ func TestPairingAndWebSocketControlFlow(t *testing.T) {
 		t.Fatalf("NewStore: %v", err)
 	}
 
+	var _ power.Executor = noopPowerExec{}
 	drv := newMockDriver()
 	ctrl := input.NewController(drv, input.DefaultPhysicsConfig())
-	srv := NewServer("192.168.1.50", 9876, "Test-PC", store, ctrl)
+	srv := NewServer("192.168.1.50", 9876, "Test-PC", store, ctrl, noopPowerExec{})
 	ts := httptest.NewServer(srv.Handler())
 	defer ts.Close()
 
